@@ -168,10 +168,67 @@ function animate() {
 
   const delta = Math.min(clock.getDelta(), 0.05);
 
-  if (keys.w || keys.arrowup) player.position.z -= playerSpeed * delta;
-  if (keys.s || keys.arrowdown) player.position.z += playerSpeed * delta;
-  if (keys.a || keys.arrowleft) player.position.x -= playerSpeed * delta;
-  if (keys.d || keys.arrowright) player.position.x += playerSpeed * delta;
+  // Keyboard movement
+let moveX = 0;
+let moveZ = 0;
+
+// Keyboard movement
+let moveX = 0;
+let moveZ = 0;
+
+if (keys.w || keys.arrowup) moveZ -= 1;
+if (keys.s || keys.arrowdown) moveZ += 1;
+if (keys.a || keys.arrowleft) moveX -= 1;
+if (keys.d || keys.arrowright) moveX += 1;
+
+// Touchscreen joystick
+moveX += mobileJoystick.x;
+moveZ += mobileJoystick.y;
+
+// Normalize movement
+const length = Math.sqrt(moveX * moveX + moveZ * moveZ);
+
+if (length > 1) {
+  moveX /= length;
+  moveZ /= length;
+}
+
+// Sprint
+const speed = mobileButtons.sprint
+  ? playerSpeed * 1.6
+  : playerSpeed;
+
+player.position.x += moveX * speed * delta;
+player.position.z += moveZ * speed * delta;
+
+// Turn character toward movement
+if (length > 0.1) {
+  player.rotation.y = Math.atan2(moveX, moveZ);
+}
+// Touchscreen joystick
+moveX += mobileJoystick.x;
+moveZ += mobileJoystick.y;
+
+// Normalize movement
+const length = Math.sqrt(moveX * moveX + moveZ * moveZ);
+
+if (length > 1) {
+  moveX /= length;
+  moveZ /= length;
+}
+
+// Sprint
+const speed = mobileButtons.sprint
+  ? playerSpeed * 1.6
+  : playerSpeed;
+
+player.position.x += moveX * speed * delta;
+player.position.z += moveZ * speed * delta;
+
+// Turn character toward movement
+if (length > 0.1) {
+  player.rotation.y = Math.atan2(moveX, moveZ);
+}
 
   player.position.x = THREE.MathUtils.clamp(player.position.x, -190, 190);
   player.position.z = THREE.MathUtils.clamp(player.position.z, -190, 190);
@@ -193,3 +250,116 @@ function animate() {
 
   renderer.render(scene, camera);
 }
+// STORMFALL MOBILE CONTROLS
+
+let mobileJoystick = {
+  active: false,
+  x: 0,
+  y: 0
+};
+
+let mobileButtons = {
+  jump: false,
+  sprint: false
+};
+
+const mobileUI = document.createElement("div");
+
+mobileUI.innerHTML = `
+  <div id="joystick"
+    style="
+      position:fixed;
+      left:35px;
+      bottom:45px;
+      width:125px;
+      height:125px;
+      border-radius:50%;
+      background:#ffffff44;
+      border:3px solid white;
+      touch-action:none;
+      z-index:10;">
+    <div id="stick"
+      style="
+        position:absolute;
+        width:48px;
+        height:48px;
+        left:35px;
+        top:35px;
+        border-radius:50%;
+        background:#ffffffbb;">
+    </div>
+  </div>
+
+  <button id="jump"
+    style="position:fixed;right:35px;bottom:55px;z-index:10;">
+    JUMP
+  </button>
+
+  <button id="sprint"
+    style="position:fixed;right:35px;bottom:125px;z-index:10;">
+    RUN
+  </button>
+`;
+
+document.body.appendChild(mobileUI);
+
+const joystick = document.getElementById("joystick");
+const stick = document.getElementById("stick");
+
+joystick.addEventListener("pointerdown", e => {
+  mobileJoystick.active = true;
+  joystick.setPointerCapture(e.pointerId);
+  moveStick(e);
+});
+
+joystick.addEventListener("pointermove", e => {
+  if (mobileJoystick.active) moveStick(e);
+});
+
+function moveStick(e) {
+  const rect = joystick.getBoundingClientRect();
+
+  let x = e.clientX - rect.left - 62.5;
+  let y = e.clientY - rect.top - 62.5;
+
+  const length = Math.sqrt(x*x + y*y);
+  const max = 42;
+
+  if (length > max) {
+    x = x / length * max;
+    y = y / length * max;
+  }
+
+  mobileJoystick.x = x / max;
+  mobileJoystick.y = y / max;
+
+  stick.style.left = `${35 + x}px`;
+  stick.style.top = `${35 + y}px`;
+}
+
+function resetStick() {
+  mobileJoystick.active = false;
+  mobileJoystick.x = 0;
+  mobileJoystick.y = 0;
+  stick.style.left = "35px";
+  stick.style.top = "35px";
+}
+
+joystick.addEventListener("pointerup", resetStick);
+joystick.addEventListener("pointercancel", resetStick);
+
+document.getElementById("jump").addEventListener("pointerdown", () => {
+  mobileButtons.jump = true;
+});
+
+document.getElementById("jump").addEventListener("pointerup", () => {
+  mobileButtons.jump = false;
+});
+
+document.getElementById("sprint").addEventListener("pointerdown", () => {
+  mobileButtons.sprint = true;
+});
+
+document.getElementById("sprint").addEventListener("pointerup", () => {
+  mobileButtons.sprint = false;
+});
