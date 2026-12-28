@@ -1,44 +1,62 @@
-const canvas = document.createElement("canvas");
-const ctx = canvas.getContext("2d");
+let canvas, ctx;
+let player;
+let keys = {};
+let gameStarted = false;
 
-document.body.appendChild(canvas);
+function startGame() {
+  if (gameStarted) return;
+  gameStarted = true;
 
-canvas.width = window.innerWidth;
-canvas.height = window.innerHeight;
+  document.querySelector("main").style.display = "none";
+  document.querySelector("header").style.display = "none";
 
-const player = {
-  x: canvas.width / 2,
-  y: canvas.height / 2,
-  speed: 4,
-  size: 18,
-  color: "#36aaff"
-};
+  canvas = document.createElement("canvas");
+  ctx = canvas.getContext("2d");
+  document.body.appendChild(canvas);
 
-const keys = {};
+  canvas.style.position = "fixed";
+  canvas.style.inset = "0";
+  canvas.style.width = "100%";
+  canvas.style.height = "100%";
 
-window.addEventListener("keydown", e => {
-  keys[e.key.toLowerCase()] = true;
-});
+  function resize() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
 
-window.addEventListener("keyup", e => {
-  keys[e.key.toLowerCase()] = false;
-});
+  resize();
+  window.addEventListener("resize", resize);
+
+  player = {
+    x: canvas.width / 2,
+    y: canvas.height / 2,
+    speed: 4,
+    size: 18
+  };
+
+  window.addEventListener("keydown", e => {
+    keys[e.key.toLowerCase()] = true;
+  });
+
+  window.addEventListener("keyup", e => {
+    keys[e.key.toLowerCase()] = false;
+  });
+
+  loop();
+}
 
 function update() {
   if (keys.w || keys.arrowup) player.y -= player.speed;
   if (keys.s || keys.arrowdown) player.y += player.speed;
   if (keys.a || keys.arrowleft) player.x -= player.speed;
   if (keys.d || keys.arrowright) player.x += player.speed;
-
-  player.x = Math.max(0, Math.min(canvas.width, player.x));
-  player.y = Math.max(0, Math.min(canvas.height, player.y));
 }
 
 function draw() {
-  ctx.fillStyle = "#7cba54";
+  ctx.fillStyle = "#78b84a";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-  ctx.fillStyle = "#333333";
+  ctx.fillStyle = "#555";
   ctx.fillRect(100, 100, 180, 100);
 
   ctx.fillStyle = "#36aaff";
@@ -47,15 +65,13 @@ function draw() {
   ctx.fill();
 
   ctx.fillStyle = "white";
-  ctx.font = "18px Arial";
-  ctx.fillText("STORMFALL", 20, 30);
-  ctx.fillText("WASD / Arrow keys to move", 20, 55);
+  ctx.font = "20px Arial";
+  ctx.fillText("STORMFALL", 20, 35);
 }
 
 function loop() {
+  if (!gameStarted) return;
   update();
   draw();
   requestAnimationFrame(loop);
 }
-
-loop();
