@@ -1,38 +1,146 @@
-let canvas, ctx;
-let player;
+
+let scene, camera, renderer, player, clock;
 let keys = {};
 let gameStarted = false;
+let playerSpeed = 8;
 
 function startGame() {
   if (gameStarted) return;
   gameStarted = true;
 
-  document.querySelector("main").style.display = "none";
-  document.querySelector("header").style.display = "none";
+  document.getElementById("header").style.display = "none";
+  document.getElementById("menu").style.display = "none";
+  document.getElementById("game").style.display = "block";
 
-  canvas = document.createElement("canvas");
-  ctx = canvas.getContext("2d");
-  document.body.appendChild(canvas);
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x87ceeb);
+  scene.fog = new THREE.Fog(0x87ceeb, 100, 450);
 
-  canvas.style.position = "fixed";
-  canvas.style.inset = "0";
-  canvas.style.width = "100%";
-  canvas.style.height = "100%";
+  camera = new THREE.PerspectiveCamera(
+    70,
+    window.innerWidth / window.innerHeight,
+    0.1,
+    1000
+  );
 
-  function resize() {
-    canvas.width = window.innerWidth;
-    canvas.height = window.innerHeight;
+  renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  document.getElementById("game").appendChild(renderer.domElement);
+
+  clock = new THREE.Clock();
+
+  const sunlight = new THREE.DirectionalLight(0xffffff, 2);
+  sunlight.position.set(50, 100, 50);
+  scene.add(sunlight);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x557744, 2));
+
+  // Island ground
+  const ground = new THREE.Mesh(
+    new THREE.PlaneGeometry(400, 400),
+    new THREE.MeshStandardMaterial({ color: 0x75b94d })
+  );
+  ground.rotation.x = -Math.PI / 2;
+  scene.add(ground);
+
+  // Ocean
+  const ocean = new THREE.Mesh(
+    new THREE.PlaneGeometry(2000, 2000),
+    new THREE.MeshStandardMaterial({ color: 0x268acb })
+  );
+  ocean.rotation.x = -Math.PI / 2;
+  ocean.position.y = -1;
+  scene.add(ocean);
+
+  // Player character
+  player = new THREE.Group();
+
+  const skin = new THREE.MeshStandardMaterial({ color: 0xe4aa7b });
+  const outfit = new THREE.MeshStandardMaterial({ color: 0x2467b2 });
+  const dark = new THREE.MeshStandardMaterial({ color: 0x243344 });
+
+  const body = new THREE.Mesh(
+    new THREE.BoxGeometry(0.8, 1.1, 0.45),
+    outfit
+  );
+  body.position.y = 1.35;
+  player.add(body);
+
+  const head = new THREE.Mesh(
+    new THREE.SphereGeometry(0.32, 16, 16),
+    skin
+  );
+  head.position.y = 2.15;
+  player.add(head);
+
+  for (const side of [-1, 1]) {
+    const leg = new THREE.Mesh(
+      new THREE.BoxGeometry(0.3, 0.85, 0.35),
+      dark
+    );
+    leg.position.set(side * 0.23, 0.42, 0);
+    player.add(leg);
+
+    const arm = new THREE.Mesh(
+      new THREE.BoxGeometry(0.25, 0.9, 0.3),
+      outfit
+    );
+    arm.position.set(side * 0.55, 1.35, 0);
+    player.add(arm);
   }
 
-  resize();
-  window.addEventListener("resize", resize);
+  scene.add(player);
 
-  player = {
-    x: canvas.width / 2,
-    y: canvas.height / 2,
-    speed: 4,
-    size: 18
-  };
+  // Buildings
+  function building(x, z, width, depth, height, color) {
+    const house = new THREE.Mesh(
+      new THREE.BoxGeometry(width, height, depth),
+      new THREE.MeshStandardMaterial({ color })
+    );
+    house.position.set(x, height / 2, z);
+    scene.add(house);
+
+    const roof = new THREE.Mesh(
+      new THREE.ConeGeometry(width * 0.8, 2, 4),
+      new THREE.MeshStandardMaterial({ color: 0x633d2b })
+    );
+    roof.position.set(x, height + 1, z);
+    roof.rotation.y = Math.PI / 4;
+    scene.add(roof);
+  }
+
+  building(-20, -20, 12, 10, 8, 0xd9c39a);
+  building(20, -25, 14, 12, 9, 0xb9c4cf);
+  building(35, 20, 10, 10, 7, 0xd6a16a);
+  building(-35, 25, 15, 12, 10, 0xc6d0d9);
+
+  // Trees
+  function tree(x, z) {
+    const trunk = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.5, 0.7, 4),
+      new THREE.MeshStandardMaterial({ color: 0x754522 })
+    );
+    trunk.position.set(x, 2, z);
+    scene.add(trunk);
+
+    const leaves = new THREE.Mesh(
+      new THREE.ConeGeometry(3, 8, 8),
+      new THREE.MeshStandardMaterial({ color: 0x247a35 })
+    );
+    leaves.position.set(x, 7, z);
+    scene.add(leaves);
+  }
+
+  for (let i = 0; i < 45; i++) {
+    const x = Math.random() * 300 - 150;
+    const z = Math.random() * 300 - 150;
+    if (Math.abs(x) > 45 || Math.abs(z) > 45) tree(x, z);
+  }
+
+  // Camera starting position
+  player.position.set(0, 0, 0);
+  camera.position.set(0, 5, 10);
+  camera.lookAt(player.position.x, 1, player.position.z);
 
   window.addEventListener("keydown", e => {
     keys[e.key.toLowerCase()] = true;
@@ -42,36 +150,46 @@ function startGame() {
     keys[e.key.toLowerCase()] = false;
   });
 
-  loop();
+  window.addEventListener("resize", resize);
+
+  animate();
 }
 
-function update() {
-  if (keys.w || keys.arrowup) player.y -= player.speed;
-  if (keys.s || keys.arrowdown) player.y += player.speed;
-  if (keys.a || keys.arrowleft) player.x -= player.speed;
-  if (keys.d || keys.arrowright) player.x += player.speed;
+function resize() {
+  if (!camera || !renderer) return;
+
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
 }
 
-function draw() {
-  ctx.fillStyle = "#78b84a";
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
+function animate() {
+  requestAnimationFrame(animate);
 
-  ctx.fillStyle = "#555";
-  ctx.fillRect(100, 100, 180, 100);
+  const delta = Math.min(clock.getDelta(), 0.05);
 
-  ctx.fillStyle = "#36aaff";
-  ctx.beginPath();
-  ctx.arc(player.x, player.y, player.size, 0, Math.PI * 2);
-  ctx.fill();
+  if (keys.w || keys.arrowup) player.position.z -= playerSpeed * delta;
+  if (keys.s || keys.arrowdown) player.position.z += playerSpeed * delta;
+  if (keys.a || keys.arrowleft) player.position.x -= playerSpeed * delta;
+  if (keys.d || keys.arrowright) player.position.x += playerSpeed * delta;
 
-  ctx.fillStyle = "white";
-  ctx.font = "20px Arial";
-  ctx.fillText("STORMFALL", 20, 35);
-}
+  player.position.x = THREE.MathUtils.clamp(player.position.x, -190, 190);
+  player.position.z = THREE.MathUtils.clamp(player.position.z, -190, 190);
 
-function loop() {
-  if (!gameStarted) return;
-  update();
-  draw();
-  requestAnimationFrame(loop);
+  const target = new THREE.Vector3(
+    player.position.x,
+    1,
+    player.position.z
+  );
+
+  const cameraTarget = new THREE.Vector3(
+    player.position.x,
+    5,
+    player.position.z + 10
+  );
+
+  camera.position.lerp(cameraTarget, 0.08);
+  camera.lookAt(target);
+
+  renderer.render(scene, camera);
 }
