@@ -132,7 +132,43 @@ document.getElementById("sprint").addEventListener("pointerup", () => {
 document.getElementById("sprint").addEventListener("pointercancel", () => {
   mobileButtons.sprint = false;
 });
+// MOBILE CAMERA LOOK
+let cameraRotation = 0;
+let cameraLookY = 0;
+let cameraTouchX = 0;
+let cameraTouchY = 0;
+let cameraDragging = false;
 
+renderer.domElement.style.touchAction = "none";
+
+renderer.domElement.addEventListener("pointerdown", e => {
+  if (e.clientX > window.innerWidth * 0.35) {
+    cameraDragging = true;
+    cameraTouchX = e.clientX;
+    cameraTouchY = e.clientY;
+    renderer.domElement.setPointerCapture(e.pointerId);
+  }
+});
+
+renderer.domElement.addEventListener("pointermove", e => {
+  if (!cameraDragging) return;
+
+  cameraRotation -= (e.clientX - cameraTouchX) * 0.005;
+  cameraLookY += (e.clientY - cameraTouchY) * 0.005;
+
+  cameraLookY = Math.max(-0.5, Math.min(0.8, cameraLookY));
+
+  cameraTouchX = e.clientX;
+  cameraTouchY = e.clientY;
+});
+
+renderer.domElement.addEventListener("pointerup", () => {
+  cameraDragging = false;
+});
+
+renderer.domElement.addEventListener("pointercancel", () => {
+  cameraDragging = false;
+});
 // START GAME
 function startGame() {
   if (gameStarted) return;
