@@ -329,7 +329,31 @@ function resize() {
 
   renderer.setSize(window.innerWidth, window.innerHeight);
 }
+// OPEN NEARBY LOOT CHESTS
+function openNearbyChest() {
+  for (const chest of chests) {
+    if (chest.opened) continue;
 
+    const distance = player.position.distanceTo(chest.object.position);
+
+    if (distance < 5) {
+      chest.opened = true;
+      chest.object.children[1].rotation.x = -1;
+
+      const weapons = ["Rifle", "Scatter", "Pickaxe"];
+      const weapon = weapons[Math.floor(Math.random() * weapons.length)];
+
+      alert("You found a " + weapon + "!");
+      break;
+    }
+  }
+}
+
+window.addEventListener("keydown", e => {
+  if (e.key.toLowerCase() === "e") {
+    openNearbyChest();
+  }
+});
 // GAME LOOP
 function animate() {
   requestAnimationFrame(animate);
