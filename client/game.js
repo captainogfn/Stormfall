@@ -416,20 +416,24 @@ function animate() {
   );
 
   // FOLLOW CAMERA
-  const target = new THREE.Vector3(
-    player.position.x,
-    player.position.y + 1,
-    player.position.z
-  );
+  const cameraDistance = 10;
+const cameraHeight = 5;
 
-  const cameraTarget = new THREE.Vector3(
-    player.position.x,
-    player.position.y + 5,
-    player.position.z + 10
-  );
+const cameraTarget = new THREE.Vector3(
+  player.position.x,
+  player.position.y + cameraHeight,
+  player.position.z + cameraDistance
+);
 
-  camera.position.lerp(cameraTarget, 0.08);
-  camera.lookAt(target);
+camera.position.lerp(cameraTarget, 0.08);
 
-  renderer.render(scene, camera);
+const target = new THREE.Vector3(
+  player.position.x,
+  player.position.y + 1,
+  player.position.z
+);
+
+camera.lookAt(target);
+
+renderer.render(scene, camera);
 }
