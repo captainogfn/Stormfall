@@ -1,0 +1,557 @@
+/* =========================================================
+   PROJECT STORMFALL — Cinematic Battle Royale Welcome Screen
+   ========================================================= */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+:root {
+  --bg-deep: #050711;
+  --electric-blue: #00d4ff;
+  --electric-blue-dark: #0077ff;
+  --storm-violet: #8b3dff;
+  --storm-violet-bright: #b76cff;
+  --text-main: #f4f8ff;
+  --text-muted: rgba(210, 224, 255, 0.78);
+  --font-display: 'Orbitron', 'Arial Black', Arial, sans-serif;
+  --font-body: 'Rajdhani', -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: var(--bg-deep);
+  color: var(--text-main);
+  font-family: var(--font-body);
+}
+
+body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding:
+    max(20px, env(safe-area-inset-top))
+    max(18px, env(safe-area-inset-right))
+    max(24px, env(safe-area-inset-bottom))
+    max(18px, env(safe-area-inset-left));
+}
+
+/* ---------------------------------------------------------
+   ATMOSPHERIC STORM BACKGROUND
+   --------------------------------------------------------- */
+.storm-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 50% 18%, rgba(46, 30, 110, 0.48) 0%, transparent 55%),
+    radial-gradient(circle at 18% 82%, rgba(0, 140, 255, 0.25) 0%, transparent 50%),
+    radial-gradient(circle at 84% 75%, rgba(139, 61, 255, 0.28) 0%, transparent 50%),
+    linear-gradient(180deg, #070b1d 0%, #050711 55%, #03040a 100%);
+}
+
+/* Swirling Storm Clouds */
+.storm-clouds {
+  position: absolute;
+  inset: -25%;
+  opacity: 0.45;
+  filter: blur(42px);
+  will-change: transform;
+}
+
+.storm-clouds-1 {
+  background:
+    radial-gradient(ellipse 45% 32% at 25% 30%, rgba(0, 212, 255, 0.28), transparent 70%),
+    radial-gradient(ellipse 50% 35% at 78% 22%, rgba(139, 61, 255, 0.34), transparent 70%),
+    radial-gradient(ellipse 40% 30% at 55% 68%, rgba(42, 92, 255, 0.22), transparent 70%);
+  animation: cloudDriftA 22s ease-in-out infinite alternate;
+}
+
+.storm-clouds-2 {
+  background:
+    radial-gradient(ellipse 55% 28% at 70% 55%, rgba(162, 74, 255, 0.26), transparent 72%),
+    radial-gradient(ellipse 42% 34% at 30% 72%, rgba(0, 195, 255, 0.24), transparent 72%);
+  animation: cloudDriftB 28s ease-in-out infinite alternate;
+}
+
+/* Concentrated Atmospheric Light Pools */
+.storm-glow {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(80px);
+  opacity: 0.55;
+  will-change: opacity, transform;
+}
+
+.glow-blue {
+  width: 52vw;
+  height: 52vw;
+  max-width: 680px;
+  max-height: 680px;
+  top: -18%;
+  left: -10%;
+  background: rgba(0, 212, 255, 0.28);
+  animation: glowPulse 6.5s ease-in-out infinite alternate;
+}
+
+.glow-violet {
+  width: 56vw;
+  height: 56vw;
+  max-width: 720px;
+  max-height: 720px;
+  bottom: -22%;
+  right: -12%;
+  background: rgba(139, 61, 255, 0.32);
+  animation: glowPulse 7.5s ease-in-out 1.5s infinite alternate;
+}
+
+/* Periodic Lightning Flash */
+.storm-lightning {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background:
+    radial-gradient(circle at 68% 12%, rgba(185, 232, 255, 0.55), transparent 48%),
+    radial-gradient(circle at 28% 20%, rgba(176, 128, 255, 0.4), transparent 44%);
+  mix-blend-mode: screen;
+  animation: lightningStrike 9s linear infinite;
+}
+
+/* Subtle Diagonal Rain Streaks */
+.storm-rain {
+  position: absolute;
+  inset: -40%;
+  opacity: 0.14;
+  background-image: repeating-linear-gradient(
+    -18deg,
+    transparent 0px,
+    transparent 34px,
+    rgba(165, 228, 255, 0.35) 35px,
+    transparent 36px
+  );
+  background-size: 180px 260px;
+  animation: rainFall 1.35s linear infinite;
+}
+
+/* Perspective Tactical Horizon Grid */
+.storm-grid {
+  position: absolute;
+  left: -20%;
+  right: -20%;
+  bottom: -10%;
+  height: 44%;
+  opacity: 0.18;
+  background-image:
+    linear-gradient(rgba(0, 212, 255, 0.35) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(139, 61, 255, 0.35) 1px, transparent 1px);
+  background-size: 56px 56px;
+  transform: perspective(420px) rotateX(68deg);
+  mask-image: linear-gradient(to top, rgba(0, 0, 0, 0.9), transparent);
+  -webkit-mask-image: linear-gradient(to top, rgba(0, 0, 0, 0.9), transparent);
+}
+
+/* Edge Vignette */
+.storm-vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 45%, transparent 38%, rgba(2, 4, 10, 0.88) 100%);
+}
+
+/* ---------------------------------------------------------
+   HEADER — TITLE & STATUS BADGE
+   --------------------------------------------------------- */
+#header {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 1080px;
+  text-align: center;
+  padding: 0 12px 10px;
+  background: transparent;
+  animation: entranceDown 0.85s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 16px;
+  margin-bottom: 18px;
+  border-radius: 999px;
+  font-family: var(--font-display);
+  font-size: clamp(10px, 2.2vw, 12px);
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  color: #cbeeff;
+  background: rgba(12, 22, 48, 0.65);
+  border: 1px solid rgba(0, 212, 255, 0.42);
+  box-shadow:
+    0 0 18px rgba(0, 212, 255, 0.22),
+    inset 0 0 10px rgba(139, 61, 255, 0.18);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--electric-blue);
+  box-shadow: 0 0 10px var(--electric-blue), 0 0 18px var(--electric-blue);
+  animation: dotBlink 1.8s ease-in-out infinite;
+}
+
+.game-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(2.1rem, 7.6vw, 5.4rem);
+  font-weight: 900;
+  line-height: 1.04;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  background: linear-gradient(180deg, #ffffff 0%, #c8f1ff 48%, #77b7ff 78%, #a26cff 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter:
+    drop-shadow(0 0 18px rgba(0, 212, 255, 0.55))
+    drop-shadow(0 0 42px rgba(139, 61, 255, 0.42));
+  animation: titleGlow 4.2s ease-in-out infinite alternate;
+}
+
+/* ---------------------------------------------------------
+   MENU — HERO CONTENT & DEPLOY BUTTON
+   --------------------------------------------------------- */
+#menu {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 720px;
+  padding: 12px 8px 0;
+  text-align: center;
+  animation: entranceUp 0.95s cubic-bezier(0.16, 1, 0.3, 1) 0.15s both;
+}
+
+.hero-card {
+  position: relative;
+  padding: clamp(22px, 4vw, 34px) clamp(18px, 4vw, 40px);
+  border-radius: 18px;
+  background: linear-gradient(180deg, rgba(13, 20, 44, 0.58) 0%, rgba(7, 10, 24, 0.72) 100%);
+  border: 1px solid rgba(114, 185, 255, 0.22);
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.welcome-eyebrow {
+  margin: 0 0 8px;
+  font-family: var(--font-display);
+  font-size: clamp(0.72rem, 2vw, 0.88rem);
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  color: var(--electric-blue);
+  text-transform: uppercase;
+  text-shadow: 0 0 14px rgba(0, 212, 255, 0.5);
+}
+
+.tagline {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.1rem, 3.3vw, 1.75rem);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  line-height: 1.25;
+  color: #ffffff;
+  text-transform: uppercase;
+}
+
+.tagline span {
+  color: #c89bff;
+  text-shadow: 0 0 16px rgba(139, 61, 255, 0.65);
+}
+
+.divider {
+  width: min(220px, 55%);
+  height: 2px;
+  margin: 18px auto;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, var(--electric-blue), var(--storm-violet-bright), transparent);
+  box-shadow: 0 0 12px rgba(0, 212, 255, 0.6);
+}
+
+.description {
+  max-width: 560px;
+  margin: 0 auto 28px;
+  font-family: var(--font-body);
+  font-size: clamp(1.05rem, 2.6vw, 1.24rem);
+  font-weight: 500;
+  line-height: 1.5;
+  letter-spacing: 0.02em;
+  color: var(--text-muted);
+}
+
+/* Primary DEPLOY CTA */
+.deploy-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: min(280px, 88%);
+  padding: 18px 58px;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  overflow: hidden;
+  background: linear-gradient(110deg, #00c6ff 0%, #247dff 48%, #8b3dff 100%);
+  background-size: 180% 180%;
+  color: #ffffff;
+  font-family: var(--font-display);
+  font-size: clamp(1.2rem, 3.2vw, 1.45rem);
+  font-weight: 900;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+  clip-path: polygon(14px 0%, 100% 0%, calc(100% - 14px) 100%, 0% 100%);
+  box-shadow:
+    0 12px 32px rgba(0, 145, 255, 0.42),
+    0 0 28px rgba(139, 61, 255, 0.38);
+  transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.25s ease, filter 0.2s ease;
+  animation: btnAmbient 4s ease-in-out infinite alternate;
+  touch-action: manipulation;
+}
+
+.deploy-btn:hover {
+  transform: translateY(-3px) scale(1.03);
+  filter: brightness(1.1);
+  box-shadow:
+    0 16px 40px rgba(0, 198, 255, 0.58),
+    0 0 38px rgba(139, 61, 255, 0.56);
+}
+
+.deploy-btn:active {
+  transform: translateY(1px) scale(0.97);
+}
+
+.btn-text {
+  position: relative;
+  z-index: 2;
+}
+
+/* Light Sweep Across Button */
+.btn-shine {
+  position: absolute;
+  top: 0;
+  left: -120%;
+  width: 65%;
+  height: 100%;
+  z-index: 1;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.38), transparent);
+  transform: skewX(-24deg);
+  animation: buttonSweep 3.8s ease-in-out infinite;
+}
+
+/* Bottom Meta Row */
+.hud-meta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 22px;
+  font-family: var(--font-display);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: rgba(200, 218, 255, 0.7);
+}
+
+.meta-accent {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--electric-blue);
+  vertical-align: middle;
+  box-shadow: 0 0 8px var(--electric-blue);
+}
+
+.meta-accent.violet {
+  background: var(--storm-violet-bright);
+  box-shadow: 0 0 8px var(--storm-violet-bright);
+}
+
+.meta-sep {
+  opacity: 0.45;
+}
+
+/* ---------------------------------------------------------
+   THREE.JS GAME CONTAINER (PRESERVED EXACTLY)
+   --------------------------------------------------------- */
+#game {
+  display: none;
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 10;
+}
+
+#game canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* ---------------------------------------------------------
+   ANIMATIONS
+   --------------------------------------------------------- */
+@keyframes entranceDown {
+  from {
+    opacity: 0;
+    transform: translateY(-22px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes entranceUp {
+  from {
+    opacity: 0;
+    transform: translateY(28px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes titleGlow {
+  0% {
+    filter:
+      drop-shadow(0 0 14px rgba(0, 212, 255, 0.45))
+      drop-shadow(0 0 32px rgba(139, 61, 255, 0.35));
+  }
+  100% {
+    filter:
+      drop-shadow(0 0 24px rgba(0, 212, 255, 0.78))
+      drop-shadow(0 0 54px rgba(139, 61, 255, 0.62));
+  }
+}
+
+@keyframes cloudDriftA {
+  from { transform: translate(-3%, -2%) scale(1.04); }
+  to { transform: translate(3%, 3%) scale(1.12); }
+}
+
+@keyframes cloudDriftB {
+  from { transform: translate(4%, -2%) scale(1.08); }
+  to { transform: translate(-4%, 2%) scale(1.02); }
+}
+
+@keyframes glowPulse {
+  from { opacity: 0.4; transform: scale(0.96); }
+  to { opacity: 0.72; transform: scale(1.08); }
+}
+
+@keyframes lightningStrike {
+  0%, 84%, 100% { opacity: 0; }
+  85% { opacity: 0.75; }
+  86% { opacity: 0.08; }
+  87.2% { opacity: 0.92; }
+  88.5% { opacity: 0; }
+  95% { opacity: 0; }
+  95.8% { opacity: 0.45; }
+  96.8% { opacity: 0; }
+}
+
+@keyframes rainFall {
+  from { background-position: 0 0; }
+  to { background-position: 86px 260px; }
+}
+
+@keyframes buttonSweep {
+  0%, 45% { left: -120%; }
+  75%, 100% { left: 165%; }
+}
+
+@keyframes btnAmbient {
+  from { background-position: 0% 50%; }
+  to { background-position: 100% 50%; }
+}
+
+@keyframes dotBlink {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.8); }
+}
+
+/* ---------------------------------------------------------
+   MOBILE & SMALL VIEWPORT TUNING (iPhone / Portrait)
+   --------------------------------------------------------- */
+@media (max-width: 600px) {
+  #header {
+    padding-bottom: 12px;
+  }
+
+  .status-pill {
+    margin-bottom: 14px;
+    padding: 5px 14px;
+  }
+
+  .hero-card {
+    border-radius: 14px;
+    padding: 22px 16px 24px;
+  }
+
+  .divider {
+    margin: 14px auto;
+  }
+
+  .description {
+    margin-bottom: 22px;
+  }
+
+  .deploy-btn {
+    width: 100%;
+    min-width: 0;
+    padding: 16px 28px;
+  }
+
+  .hud-meta {
+    margin-top: 18px;
+    font-size: 0.64rem;
+  }
+}
+
+/* Accessibility: Reduced Motion */
+@media (prefers-reduced-motion: reduce) {
+  .storm-clouds,
+  .storm-glow,
+  .storm-lightning,
+  .storm-rain,
+  .game-title,
+  .status-dot,
+  .deploy-btn,
+  .btn-shine,
+  #header,
+  #menu {
+    animation: none !important;
+  }
+}
