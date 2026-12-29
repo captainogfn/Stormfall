@@ -10,6 +10,11 @@ const chests = [];
 const solidObjects = []; // buildings (rectangles)
 const solidCircles = []; // tree trunks (circles)
 const PLAYER_RADIUS = 0.6;
+
+// CAMERA COLLISION
+const cameraBoxes = [];  // walls and roofs
+const cameraRounds = []; // trunks and leaves
+let cameraDistanceNow = null;
 let playerSpeed = 8;
 let verticalVelocity = 0;
 let grounded = true;
@@ -306,6 +311,11 @@ function startGame() {
     scene.add(house);
 
     solidObjects.push({ x, z, width, depth });
+
+    // Shapes that block the camera: the walls, then the roof
+    cameraBoxes.push({ x, z, halfW: width / 2, halfD: depth / 2, bottom: 0, top: height });
+    const roofHalf = width * 0.8 * Math.SQRT1_2;
+    cameraBoxes.push({ x, z, halfW: roofHalf, halfD: roofHalf, bottom: height, top: height + 2 });
     const roof = new THREE.Mesh(
       new THREE.ConeGeometry(width * 0.8, 2, 4),
       new THREE.MeshStandardMaterial({ color: 0x633d2b })
@@ -341,6 +351,10 @@ function startGame() {
 
     // Only the trunk is solid, so you can walk under the leaves
     solidCircles.push({ x, z, radius: 0.7 });
+
+    // The camera is blocked by both the trunk and the leaves
+    cameraRounds.push({ x, z, bottom: 0, top: 4, r0: 0.7, r1: 0.5 });
+    cameraRounds.push({ x, z, bottom: 3, top: 11, r0: 3, r1: 0 });
   }
 
   for (let i = 0; i < 45; i++) {
@@ -465,6 +479,193 @@ function resolveCollisions(position) {
   }
 }
 
+// How far along a line (0 to 1) the camera can go before hitting a box
+function hitBox(from, dx, dy, dz, box, pad) {
+  let enter = 0;
+  let exit = 1;
+
+  for (let axis = 0; axis < 3; axis++) {
+    let start, dir, min, max;
+
+    if (axis === 0) {
+      start = from.x; dir = dx;
+      min = box.x - box.halfW - pad; max = box.x + box.halfW + pad;
+    } else if (axis === 1) {
+      start = from.y; dir = dy;
+      min = box.bottom - pad; max = box.top + pad;
+    } else {
+      start = from.z; dir = dz;
+      min = box.z - box.halfD - pad; max = box.z + box.halfD + pad;
+    }
+
+    if (Math.abs(dir) < 1e-8) {
+      if (start < min || start > max) return 1;
+      continue;
+    }
+
+    const a = (min - start) / dir;
+    const b = (max - start) / dir;
+    enter = Math.max(enter, Math.min(a, b));
+    exit = Math.min(exit, Math.max(a, b));
+
+    if (enter > exit) return 1;
+  }
+
+  return enter;
+}
+
+// Same test for trunks (cylinders) and leaves (cones)
+function hitRound(from, dx, dy, dz, shape, pad) {
+  const bottom = shape.bottom - pad;
+  const slope = (shape.r1 - shape.r0) / (shape.top - shape.bottom);
+  let top = shape.top + pad;
+
+  let enter = 0;
+  let exit = 1;
+
+  if (Math.abs(dy) < 1e-8) {
+    if (from.y < bottom || from.y > top) return 1;
+  } else {
+    const a = (bottom - from.y) / dy;
+    const b = (top - from.y) / dy;
+    enter = Math.max(0, Math.min(a, b));
+    exit = Math.min(1, Math.max(a, b));
+    if (enter > exit) return 1;
+  }
+
+  const ox = from.x - shape.x;
+  const oz = from.z - shape.z;
+  // Radius of the shape (plus padding) at the line's starting height
+  const r = shape.r0 + pad + slope * (from.y - shape.bottom);
+  const dr = slope * dy;
+
+  // Inside the shape when A*t*t + B*t + C <= 0
+  const A = dx * dx + dz * dz - dr * dr;
+  const B = 2 * (ox * dx + oz * dz - r * dr);
+  const C = ox * ox + oz * oz - r * r;
+
+  if (A * enter * enter + B * enter + C <= 0 && r + dr * enter >= 0) return enter;
+
+  let first = 1;
+
+  if (Math.abs(A) < 1e-8) {
+    if (Math.abs(B) > 1e-8) {
+      const t = -C / B;
+      if (t >= enter && t <= exit && r + dr * t >= 0) first = t;
+    }
+  } else {
+    const disc = B * B - 4 * A * C;
+    if (disc < 0) return 1;
+    const root = Math.sqrt(disc);
+
+    for (let sign = -1; sign <= 1; sign += 2) {
+      const t = (-B + sign * root) / (2 * A);
+      if (t >= enter && t <= exit && r + dr * t >= 0 && t < first) first = t;
+    }
+  }
+
+  return first;
+}
+
+// Fraction of the line from "from" to "to" that is clear of obstacles.
+// skipInside ignores shapes whose padding already surrounds the start point.
+function clearFraction(from, to, pad, skipInside) {
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  const dz = to.z - from.z;
+  const reach = Math.sqrt(dx * dx + dz * dz) + pad;
+  let nearest = 1;
+
+  for (let i = 0; i < cameraBoxes.length; i++) {
+    const box = cameraBoxes[i];
+
+    // Skip anything too far away to matter
+    if (
+      Math.abs(box.x - from.x) > reach + box.halfW ||
+      Math.abs(box.z - from.z) > reach + box.halfD
+    ) continue;
+
+    const t = hitBox(from, dx, dy, dz, box, pad);
+    if (skipInside && t === 0) continue;
+    if (t < nearest) nearest = t;
+  }
+
+  for (let i = 0; i < cameraRounds.length; i++) {
+    const shape = cameraRounds[i];
+
+    if (
+      Math.abs(shape.x - from.x) > reach + shape.r0 ||
+      Math.abs(shape.z - from.z) > reach + shape.r0
+    ) continue;
+
+    const t = hitRound(from, dx, dy, dz, shape, pad);
+    if (skipInside && t === 0) continue;
+    if (t < nearest) nearest = t;
+  }
+
+  return nearest;
+}
+
+// Reused every frame so iPhone memory isn't churned
+let cameraPivot, cameraFollow, cameraGoal;
+
+function updateCamera(delta) {
+  if (!cameraPivot) {
+    cameraPivot = new THREE.Vector3();
+    cameraGoal = new THREE.Vector3();
+    cameraFollow = camera.position.clone();
+  }
+
+  // The point on the player that the camera looks at
+  cameraPivot.set(player.position.x, player.position.y + 1.1, player.position.z);
+
+  // Normal camera position (same distance, height and smoothing as before)
+  cameraGoal.set(
+    player.position.x + Math.sin(cameraRotation) * 10,
+    player.position.y + 5 + cameraLookY * 5,
+    player.position.z + Math.cos(cameraRotation) * 10
+  );
+  cameraFollow.lerp(cameraGoal, 0.08);
+
+  const dx = cameraFollow.x - cameraPivot.x;
+  const dy = cameraFollow.y - cameraPivot.y;
+  const dz = cameraFollow.z - cameraPivot.z;
+  const length = Math.sqrt(dx * dx + dy * dy + dz * dz);
+
+  // Where we would like to be (roomy), and the limit we must not pass
+  const comfort = length * clearFraction(cameraPivot, cameraFollow, 0.6, true);
+  const limit = length * clearFraction(cameraPivot, cameraFollow, 0.25, false);
+
+  if (cameraDistanceNow === null) cameraDistanceNow = length;
+
+  // Move in quickly, move back out gently
+  const rate = comfort < cameraDistanceNow ? 14 : 4;
+  cameraDistanceNow += (comfort - cameraDistanceNow) * (1 - Math.exp(-rate * delta));
+  cameraDistanceNow = Math.min(cameraDistanceNow, limit);
+
+  const fraction = length > 0 ? cameraDistanceNow / length : 0;
+
+  // When squeezed close, rise up and look over the player's head
+  const flat = Math.sqrt(dx * dx + dz * dz) * fraction;
+  const lift = (Math.max(0, 3 - flat) / 3) * 2.2;
+
+  cameraGoal.set(
+    cameraPivot.x + dx * fraction,
+    cameraPivot.y + dy * fraction + lift,
+    cameraPivot.z + dz * fraction
+  );
+
+  // Make sure rising did not push the camera into a roof or leaves
+  const safe = lift > 0 ? clearFraction(cameraPivot, cameraGoal, 0.25, false) : 1;
+
+  camera.position.set(
+    cameraPivot.x + (cameraGoal.x - cameraPivot.x) * safe,
+    cameraPivot.y + (cameraGoal.y - cameraPivot.y) * safe,
+    cameraPivot.z + (cameraGoal.z - cameraPivot.z) * safe
+  );
+  camera.lookAt(cameraPivot);
+}
+
 // GAME LOOP
 function animate() {
   requestAnimationFrame(animate);
@@ -534,22 +735,8 @@ function animate() {
   player.position.z = THREE.MathUtils.clamp(
     player.position.z, -190, 190
   );
-const target = new THREE.Vector3(
-  player.position.x,
-  player.position.y + 1,
-  player.position.z
-);
   // FOLLOW CAMERA
-const cameraDistance = 10;
-const cameraHeight = 5;
+  updateCamera(delta);
 
-const cameraTarget = new THREE.Vector3(
-  player.position.x + Math.sin(cameraRotation) * cameraDistance,
-  player.position.y + cameraHeight + cameraLookY * 5,
-  player.position.z + Math.cos(cameraRotation) * cameraDistance
-);
-
-camera.position.lerp(cameraTarget, 0.08);
- camera.lookAt(target);
-renderer.render(scene, camera);
+  renderer.render(scene, camera);
   }
