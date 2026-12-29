@@ -302,7 +302,12 @@ function startGame() {
 
     house.position.set(x, height / 2, z);
     scene.add(house);
-
+solidObjects.push({
+  x: x,
+  z: z,
+  width: width,
+  depth: depth
+});
     const roof = new THREE.Mesh(
       new THREE.ConeGeometry(width * 0.8, 2, 4),
       new THREE.MeshStandardMaterial({ color: 0x633d2b })
