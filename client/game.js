@@ -7,7 +7,9 @@ let gameStarted = false;
 // Loot chests. Empty until chests are added to the world.
 const chests = [];
 // OBJECTS THE PLAYER CANNOT WALK THROUGH
-const solidObjects = [];
+const solidObjects = []; // buildings (rectangles)
+const solidCircles = []; // tree trunks (circles)
+const PLAYER_RADIUS = 0.6;
 let playerSpeed = 8;
 let verticalVelocity = 0;
 let grounded = true;
@@ -302,12 +304,8 @@ function startGame() {
 
     house.position.set(x, height / 2, z);
     scene.add(house);
-solidObjects.push({
-  x: x,
-  z: z,
-  width: width,
-  depth: depth
-});
+
+    solidObjects.push({ x, z, width, depth });
     const roof = new THREE.Mesh(
       new THREE.ConeGeometry(width * 0.8, 2, 4),
       new THREE.MeshStandardMaterial({ color: 0x633d2b })
@@ -340,6 +338,9 @@ solidObjects.push({
 
     leaves.position.set(x, 7, z);
     scene.add(leaves);
+
+    // Only the trunk is solid, so you can walk under the leaves
+    solidCircles.push({ x, z, radius: 0.7 });
   }
 
   for (let i = 0; i < 45; i++) {
@@ -404,6 +405,66 @@ window.addEventListener("keydown", e => {
     openNearbyChest();
   }
 });
+// COLLISION: push the player out of anything solid.
+// Only the overlap is removed, so the player slides along walls and trunks.
+function resolveCollisions(position) {
+  // BUILDINGS
+  for (let i = 0; i < solidObjects.length; i++) {
+    const box = solidObjects[i];
+    const halfW = box.width / 2;
+    const halfD = box.depth / 2;
+    const offsetX = position.x - box.x;
+    const offsetZ = position.z - box.z;
+
+    // Skip buildings that are too far away to touch
+    if (
+      Math.abs(offsetX) >= halfW + PLAYER_RADIUS ||
+      Math.abs(offsetZ) >= halfD + PLAYER_RADIUS
+    ) continue;
+
+    // Distance from the player to the closest point on the building
+    const dx = offsetX - Math.max(-halfW, Math.min(halfW, offsetX));
+    const dz = offsetZ - Math.max(-halfD, Math.min(halfD, offsetZ));
+    const distSq = dx * dx + dz * dz;
+
+    if (distSq >= PLAYER_RADIUS * PLAYER_RADIUS) continue;
+
+    if (distSq > 0) {
+      const dist = Math.sqrt(distSq);
+      const push = (PLAYER_RADIUS - dist) / dist;
+      position.x += dx * push;
+      position.z += dz * push;
+    } else if (halfW - Math.abs(offsetX) < halfD - Math.abs(offsetZ)) {
+      // Center is inside: exit through the nearest side wall
+      position.x = box.x + (Math.sign(offsetX) || 1) * (halfW + PLAYER_RADIUS);
+    } else {
+      // Center is inside: exit through the nearest front or back wall
+      position.z = box.z + (Math.sign(offsetZ) || 1) * (halfD + PLAYER_RADIUS);
+    }
+  }
+
+  // TREES
+  for (let i = 0; i < solidCircles.length; i++) {
+    const circle = solidCircles[i];
+    const dx = position.x - circle.x;
+    const dz = position.z - circle.z;
+    const minDist = circle.radius + PLAYER_RADIUS;
+    const distSq = dx * dx + dz * dz;
+
+    if (distSq >= minDist * minDist) continue;
+
+    const dist = Math.sqrt(distSq);
+
+    if (dist > 0) {
+      const push = (minDist - dist) / dist;
+      position.x += dx * push;
+      position.z += dz * push;
+    } else {
+      position.x += minDist;
+    }
+  }
+}
+
 // GAME LOOP
 function animate() {
   requestAnimationFrame(animate);
@@ -441,6 +502,9 @@ function animate() {
 
   player.position.x += worldX * speed * delta;
   player.position.z += worldZ * speed * delta;
+
+  // Stop the player entering buildings and trees
+  resolveCollisions(player.position);
 
   // JUMP
   if ((keys[" "] || mobileButtons.jump) && grounded) {
