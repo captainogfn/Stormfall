@@ -450,26 +450,22 @@ function animate() {
   player.position.z = THREE.MathUtils.clamp(
     player.position.z, -190, 190
   );
-
-  // FOLLOW CAMERA
-  const cameraDistance = 10;
-const cameraHeight = 5;
-
-const cameraTarget = new THREE.Vector3(
-  player.position.x,
-  player.position.y + cameraHeight,
-  player.position.z + cameraDistance
-);
-
-camera.position.lerp(cameraTarget, 0.08);
-
 const target = new THREE.Vector3(
   player.position.x,
   player.position.y + 1,
   player.position.z
 );
+  // FOLLOW CAMERA
+const cameraDistance = 10;
+const cameraHeight = 5;
 
-camera.lookAt(target);
+const cameraTarget = new THREE.Vector3(
+  player.position.x + Math.sin(cameraRotation) * cameraDistance,
+  player.position.y + cameraHeight + cameraLookY * 5,
+  player.position.z + Math.cos(cameraRotation) * cameraDistance
+);
 
+camera.position.lerp(cameraTarget, 0.08);
+ camera.lookAt(target);
 renderer.render(scene, camera);
-}
+  }
