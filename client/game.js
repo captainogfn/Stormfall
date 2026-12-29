@@ -6,7 +6,8 @@ let gameStarted = false;
 
 // Loot chests. Empty until chests are added to the world.
 const chests = [];
-
+// OBJECTS THE PLAYER CANNOT WALK THROUGH
+const solidObjects = [];
 let playerSpeed = 8;
 let verticalVelocity = 0;
 let grounded = true;
