@@ -4,6 +4,9 @@ let scene, camera, renderer, player, clock;
 let keys = {};
 let gameStarted = false;
 
+// Loot chests. Empty until chests are added to the world.
+const chests = [];
+
 let playerSpeed = 8;
 let verticalVelocity = 0;
 let grounded = true;
@@ -139,36 +142,40 @@ let cameraTouchX = 0;
 let cameraTouchY = 0;
 let cameraDragging = false;
 
-renderer.domElement.style.touchAction = "none";
+// Attach camera-look controls. Called once the renderer exists.
+function setupCameraLook() {
+  renderer.domElement.style.touchAction = "none";
 
-renderer.domElement.addEventListener("pointerdown", e => {
-  if (e.clientX > window.innerWidth * 0.35) {
-    cameraDragging = true;
+  renderer.domElement.addEventListener("pointerdown", e => {
+    if (e.clientX > window.innerWidth * 0.35) {
+      cameraDragging = true;
+      cameraTouchX = e.clientX;
+      cameraTouchY = e.clientY;
+      renderer.domElement.setPointerCapture(e.pointerId);
+    }
+  });
+
+  renderer.domElement.addEventListener("pointermove", e => {
+    if (!cameraDragging) return;
+
+    cameraRotation -= (e.clientX - cameraTouchX) * 0.005;
+    cameraLookY += (e.clientY - cameraTouchY) * 0.005;
+
+    cameraLookY = Math.max(-0.5, Math.min(0.8, cameraLookY));
+
     cameraTouchX = e.clientX;
     cameraTouchY = e.clientY;
-    renderer.domElement.setPointerCapture(e.pointerId);
-  }
-});
+  });
 
-renderer.domElement.addEventListener("pointermove", e => {
-  if (!cameraDragging) return;
+  renderer.domElement.addEventListener("pointerup", () => {
+    cameraDragging = false;
+  });
 
-  cameraRotation -= (e.clientX - cameraTouchX) * 0.005;
-  cameraLookY += (e.clientY - cameraTouchY) * 0.005;
+  renderer.domElement.addEventListener("pointercancel", () => {
+    cameraDragging = false;
+  });
+}
 
-  cameraLookY = Math.max(-0.5, Math.min(0.8, cameraLookY));
-
-  cameraTouchX = e.clientX;
-  cameraTouchY = e.clientY;
-});
-
-renderer.domElement.addEventListener("pointerup", () => {
-  cameraDragging = false;
-});
-
-renderer.domElement.addEventListener("pointercancel", () => {
-  cameraDragging = false;
-});
 // START GAME
 function startGame() {
   if (gameStarted) return;
@@ -202,6 +209,7 @@ function startGame() {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 
   document.getElementById("game").appendChild(renderer.domElement);
+  setupCameraLook();
 
   clock = new THREE.Clock();
 
@@ -419,8 +427,14 @@ function animate() {
     ? playerSpeed * 1.6
     : playerSpeed;
 
-  player.position.x += moveX * speed * delta;
-  player.position.z += moveZ * speed * delta;
+  // Turn the input so "forward" means away from the camera
+  const cos = Math.cos(cameraRotation);
+  const sin = Math.sin(cameraRotation);
+  const worldX = moveX * cos + moveZ * sin;
+  const worldZ = moveZ * cos - moveX * sin;
+
+  player.position.x += worldX * speed * delta;
+  player.position.z += worldZ * speed * delta;
 
   // JUMP
   if ((keys[" "] || mobileButtons.jump) && grounded) {
@@ -439,7 +453,7 @@ function animate() {
 
   // TURN PLAYER
   if (length > 0.1) {
-    player.rotation.y = Math.atan2(moveX, -moveZ);
+    player.rotation.y = Math.atan2(worldX, worldZ);
   }
 
   // ISLAND BOUNDARIES
