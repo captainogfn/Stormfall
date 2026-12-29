@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#050711">
+  <title>PROJECT STORMFALL</title>
+
+  <!-- Futuristic Battle Royale Typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;800;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="styles.css">
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js"></script>
+</head>
+
+<body>
+  <!-- Atmospheric Storm Background Layers (CSS only, does not interfere with game.js) -->
+  <div class="storm-backdrop" aria-hidden="true">
+    <div class="storm-clouds storm-clouds-1"></div>
+    <div class="storm-clouds storm-clouds-2"></div>
+    <div class="storm-glow glow-blue"></div>
+    <div class="storm-glow glow-violet"></div>
+    <div class="storm-lightning"></div>
+    <div class="storm-rain"></div>
+    <div class="storm-vignette"></div>
+    <div class="storm-grid"></div>
+  </div>
+
+  <!-- Main Header (Preserved ID: header) -->
+  <header id="header">
+    <div class="status-pill">
+      <span class="status-dot"></span>
+      <span>BATTLE ROYALE</span>
+    </div>
+    <h1 class="game-title" data-text="PROJECT STORMFALL">PROJECT STORMFALL</h1>
+  </header>
+
+  <!-- Welcome Menu (Preserved ID: menu) -->
+  <main id="menu">
+    <div class="hero-card">
+      <p class="welcome-eyebrow">WELCOME TO PROJECT STORMFALL</p>
+      <h2 class="tagline">ONE ISLAND. <span>ONE LAST SURVIVOR.</span></h2>
+      <div class="divider"></div>
+      <p class="description">
+        The storm is closing in. Every decision matters. Fight to survive, outlast your opponents, and claim the victory.
+      </p>
+
+      <button class="deploy-btn" type="button" onclick="startGame()">
+        <span class="btn-shine" aria-hidden="true"></span>
+        <span class="btn-text">DEPLOY</span>
+      </button>
+
+      <div class="hud-meta">
+        <span><i class="meta-accent"></i> SOLO DROP</span>
+        <span class="meta-sep">•</span>
+        <span><i class="meta-accent violet"></i> STORM ACTIVE</span>
+      </div>
+    </div>
+  </main>
+
+  <!-- Three.js Game Container (Preserved ID: game) -->
+  <div id="game"></div>
+
+  <script src="game.js"></script>
+</body>
+</html>
